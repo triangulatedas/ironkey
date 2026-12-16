@@ -43,8 +43,8 @@ The repo serves **amd64 and arm64**. On a desktop, `ironkey` pulls the GTK
 front-end (`ironkey-gui`) automatically via *Recommends*; on a server use
 `sudo apt install --no-install-recommends ironkey` for the CLI/agent only.
 `apt upgrade` then tracks new releases. The repo is self-hosted (behind a
-Cloudflare tunnel); its signing key is served at the keyring URL above and is
-built by the pipeline in [`packaging/apt`](packaging/apt).
+Cloudflare tunnel) and picks up each GitHub release within a few hours; its
+signing key is served at the keyring URL above.
 
 Enable the tray/agent for your desktop session:
 

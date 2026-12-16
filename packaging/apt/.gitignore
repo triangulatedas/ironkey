@@ -1,3 +1,0 @@
-# The built repository and the signing key live only on the server, never in git.
-/repo/
-/.gnupg-signing/
