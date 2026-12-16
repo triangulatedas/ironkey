@@ -1,6 +1,6 @@
 # Arch package for ironkey, built from this source tree. The release workflow
 # (.github/workflows/publish.yml) builds it and attaches it to the GitHub
-# release; repo.trisec.no then adds it to the [trisec] pacman repo.
+# release; repo.trisec.no then adds it to the [triangulated] pacman repo.
 #
 # Build locally: cd packaging/arch && makepkg
 pkgname=ironkey
