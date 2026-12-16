@@ -1,0 +1,3 @@
+# ironkey's udev rule gives the plugdev group the IronKey's disk device, which
+# the SCSI path (reset --scsi) uses. Arch has no plugdev group, so create it.
+g plugdev - -

@@ -1,8 +1,8 @@
 name: Publish
 
-# Build the .deb packages for amd64 and arm64 and, on a version tag, attach them
-# to a GitHub Release. Trigger: push a tag like v0.1.0, or run manually
-# (workflow_dispatch) for build-only artifacts.
+# Build the .deb packages for amd64 and arm64 and the Arch package for x86_64
+# and, on a version tag, attach them to a GitHub Release. Trigger: push a tag
+# like v0.1.0, or run manually (workflow_dispatch) for build-only artifacts.
 on:
   push:
     tags: ['v*']
@@ -47,23 +47,52 @@ jobs:
           name: deb-${{ matrix.arch }}
           path: build/*.deb
 
+  arch:
+    name: arch (x86_64)
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    steps:
+      # git before checkout, so the checkout has the history the version
+      # string counts.
+      - name: Install build dependencies
+        run: |
+          pacman -Syu --noconfirm --needed base-devel git cmake \
+            openssl gtk3 systemd-libs udisks2 libcap
+
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Package (.pkg.tar.zst)
+        # makepkg refuses to run as root.
+        run: |
+          useradd -m builder
+          chown -R builder: .
+          runuser -u builder -- bash -c 'cd packaging/arch && makepkg --noconfirm'
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: arch-x86_64
+          path: packaging/arch/*.pkg.tar.zst
+
   release:
     name: Collect and release
-    needs: build
+    needs: [build, arch]
     runs-on: ubuntu-latest
     steps:
-      - name: Download all .deb artifacts
+      - name: Download all package artifacts
         uses: actions/download-artifact@v4
         with:
-          pattern: deb-*
           merge-multiple: true
-          path: debs
+          path: dist
       - name: Checksums
-        run: cd debs && sha256sum *.deb | tee SHA256SUMS
+        run: cd dist && sha256sum *.deb *.pkg.tar.zst | tee SHA256SUMS
       - name: Attach to Release
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            debs/*.deb
-            debs/SHA256SUMS
+            dist/*.deb
+            dist/*.pkg.tar.zst
+            dist/SHA256SUMS

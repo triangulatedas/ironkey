@@ -1,0 +1,26 @@
+# The things a package file cannot carry: the capability on the SCSI helper,
+# and the agent (tray icon) enabled for every user. Both best-effort, like the
+# Debian package's postinst.
+
+_setcap() {
+	# Lets the SCSI path send the drive's vendor command without root. Without
+	# it, reset falls back to HID and needs the drive unplugged once.
+	setcap cap_sys_rawio+ep usr/bin/ironkey-scsi-helper 2>/dev/null ||
+		echo "ironkey: could not set CAP_SYS_RAWIO on ironkey-scsi-helper; reset will use HID (one replug)."
+}
+
+post_install() {
+	_setcap
+	systemctl --global enable ironkey-agent.service 2>/dev/null || true
+	echo "ironkey: the tray agent starts at your next login (or now: systemctl --user start ironkey-agent)."
+	echo "ironkey: for the replug-free reset, add yourself to plugdev: sudo usermod -aG plugdev \$USER"
+}
+
+post_upgrade() {
+	# The upgrade replaced the helper, and with it the capability.
+	_setcap
+}
+
+pre_remove() {
+	systemctl --global disable ironkey-agent.service 2>/dev/null || true
+}

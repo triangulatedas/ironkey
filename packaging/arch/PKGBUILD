@@ -1,0 +1,37 @@
+# Arch package for ironkey, built from this source tree. The release workflow
+# (.github/workflows/publish.yml) builds it and attaches it to the GitHub
+# release; repo.trisec.no then adds it to the [trisec] pacman repo.
+#
+# Build locally: cd packaging/arch && makepkg
+pkgname=ironkey
+# The version is the project version in CMakeLists.txt, so it is set in one place.
+pkgver=$(sed -n 's/^project(ironkey VERSION \([0-9.]*\).*/\1/p' "$startdir/../../CMakeLists.txt")
+pkgrel=1
+pkgdesc='Unlock and manage Kingston IronKey Locker+ G2 encrypted USB drives'
+arch=(x86_64)
+url='https://github.com/triangulatedas/ironkey'
+license=('GPL-2.0-only')
+depends=(gcc-libs glibc openssl systemd-libs gtk3 udisks2 util-linux libcap)
+makedepends=(cmake git)
+options=(!debug)
+install=ironkey.install
+source=(ironkey.sysusers)
+sha256sums=('SKIP')
+
+build() {
+	# The source is this git checkout, so --version shows the commit count
+	# and hash, as in the .deb.
+	cmake -S "$startdir/../.." -B build -Wno-dev \
+		-DCMAKE_BUILD_TYPE=None \
+		-DCMAKE_INSTALL_PREFIX=/usr
+	cmake --build build
+}
+
+check() {
+	ctest --test-dir build --output-on-failure
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+	install -Dm644 ironkey.sysusers "$pkgdir/usr/lib/sysusers.d/ironkey.conf"
+}

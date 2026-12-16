@@ -52,6 +52,27 @@ Enable the tray/agent for your desktop session:
 systemctl --user enable --now ironkey-agent
 ```
 
+### Arch Linux and TriOS
+
+TriOS has the `[trisec]` repo built in: `sudo pacman -S ironkey`, or tick
+"Kingston IronKey" under "TriOS extras" in the installer.
+
+On Arch, add the repo and trust its signing key (the same key as the APT repo,
+fingerprint `3B2C009B9DBA51E328A01D2285D90224677B7EF2`):
+
+```bash
+curl -fsSL -o /tmp/trisec.asc https://repo.trisec.no/arch/trisec.asc
+sudo pacman-key --add /tmp/trisec.asc
+sudo pacman-key --lsign-key 3B2C009B9DBA51E328A01D2285D90224677B7EF2
+printf '\n[trisec]\nServer = https://repo.trisec.no/arch/$arch\n' | sudo tee -a /etc/pacman.conf
+sudo pacman -Syu ironkey
+```
+
+The package sets everything up: the udev rule, the capability on the SCSI
+helper, the `plugdev` group and the agent for every user. For the replug-free
+reset, add yourself to `plugdev` (`sudo usermod -aG plugdev $USER`) and log in
+again. To build the package yourself: `cd packaging/arch && makepkg -si`.
+
 ### Download a .deb from GitHub Releases
 
 Grab `ironkey_*_<arch>.deb` (and optionally `ironkey-gui_*_<arch>.deb`) from the
@@ -240,6 +261,7 @@ desktop session agent with a system-tray icon and a GTK wizard.
 | Debian packages (`.deb`, core + GTK split, via CPack) | done, builds verified |
 | CI build/test + Publish release (.deb) for amd64 & arm64 | done (GitHub Actions) |
 | Self-hosted APT repository (`repo.trisec.no`, signed, amd64 & arm64) | live |
+| Arch package in the signed `[trisec]` pacman repo (`repo.trisec.no/arch`, x86_64) | new: from the next release |
 
 Not implemented: the **one-time recovery password** — the vendor's own client for
 this model doesn't expose it either (it targets the IronKey "Privacy" line), so
